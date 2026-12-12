@@ -45,11 +45,11 @@
   <screenshots>
     <screenshot type="default">
       <caption>Check and edit album and track details before ripping</caption>
-      <image>https://raw.githubusercontent.com/MooseOnTehLoose/cd-ripper/v1.1/screenshots/main.png</image>
+      <image>https://raw.githubusercontent.com/MooseOnTehLoose/cd-ripper/v1.2/screenshots/main.png</image>
     </screenshot>
     <screenshot>
-      <caption>Choose the music folder, file naming and FLAC options</caption>
-      <image>https://raw.githubusercontent.com/MooseOnTehLoose/cd-ripper/v1.1/screenshots/preferences.png</image>
+      <caption>Choose the format and quality, music folder and file naming</caption>
+      <image>https://raw.githubusercontent.com/MooseOnTehLoose/cd-ripper/v1.2/screenshots/preferences.png</image>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1"/>
@@ -58,6 +58,17 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="1.2" date="2026-12-12">
+      <url type="details">https://github.com/MooseOnTehLoose/cd-ripper/releases/tag/v1.2</url>
+      <description>
+        <p>Rip to more formats.</p>
+        <ul>
+          <li>New output formats: ALAC, MP3, AAC, Ogg Vorbis, Opus and WAV, chosen in Preferences</li>
+          <li>Quality choice for each lossy format</li>
+          <li>Full tags, cover art and ReplayGain in every format</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.1" date="2026-12-12">
       <url type="details">https://github.com/MooseOnTehLoose/cd-ripper/releases/tag/v1.1</url>
       <description>

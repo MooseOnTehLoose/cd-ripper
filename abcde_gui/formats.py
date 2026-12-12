@@ -46,8 +46,8 @@ FORMATS: dict[str, Format] = {f.id: f for f in (
     Format("alac", "ALAC / Apple Lossless (.m4a)", "ALAC", "m4a", True,
            ("-c:a", "alac", "-movflags", "+faststart")),
     Format("mp3", "MP3", "MP3", "mp3", False, ("-c:a", "libmp3lame"), (
-        Quality("v0", "VBR V0, about 245 kbps (best VBR)", ("-q:a", "0")),
-        Quality("v2", "VBR V2, about 190 kbps", ("-q:a", "2")),
+        Quality("v0", "VBR V0, ~245 kbps", ("-q:a", "0")),
+        Quality("v2", "VBR V2, ~190 kbps", ("-q:a", "2")),
         Quality("320", "CBR 320 kbps", ("-b:a", "320k")),
     ), "v0"),
     Format("aac", "AAC (.m4a)", "AAC", "m4a", False,
@@ -57,9 +57,9 @@ FORMATS: dict[str, Format] = {f.id: f for f in (
         Quality("320", "320 kbps", ("-b:a", "320k")),
     ), "256"),
     Format("vorbis", "Ogg Vorbis", "Ogg Vorbis", "ogg", False, ("-c:a", "libvorbis"), (
-        Quality("q5", "Quality 5, about 160 kbps", ("-q:a", "5")),
-        Quality("q6", "Quality 6, about 192 kbps", ("-q:a", "6")),
-        Quality("q8", "Quality 8, about 256 kbps", ("-q:a", "8")),
+        Quality("q5", "Quality 5, ~160 kbps", ("-q:a", "5")),
+        Quality("q6", "Quality 6, ~192 kbps", ("-q:a", "6")),
+        Quality("q8", "Quality 8, ~256 kbps", ("-q:a", "8")),
     ), "q6"),
     Format("opus", "Opus", "Opus", "opus", False, ("-c:a", "libopus", "-vbr", "on"), (
         Quality("128", "128 kbps", ("-b:a", "128k")),
