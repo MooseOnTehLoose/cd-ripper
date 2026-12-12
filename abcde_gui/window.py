@@ -885,17 +885,44 @@ class MainWindow(Adw.ApplicationWindow):
             Gtk.FileLauncher.new(Gio.File.new_for_path(str(folder))).launch(self, None, None, None)
 
     # ------------------------------------------------------------ preferences
+    def _example_path(self) -> str:
+        """Where the first selected track would be saved, for the naming preview."""
+        from .model import Album, Track
+        album, track = self.album, None
+        if album:
+            track = next((t for t in album.tracks if t.rip), album.tracks[0] if album.tracks else None)
+        if not album or not track:
+            album = Album(artist="Artist", title="Album Title", date="2005")
+            track = Track(number=1, title="Track Title", artist="Artist")
+            album.tracks = [track]
+        p = str(track_path(album, track, self.settings))
+        home = str(Path.home())
+        return "~" + p[len(home):] if p.startswith(home) else p
+
     def preferences(self):
         s = self.settings
         dlg = Adw.PreferencesDialog(title="Preferences")
-        page = Adw.PreferencesPage(title="General", icon_name="emblem-system-symbolic")
+        # use most of the window so each page fits without scrolling
+        dlg.set_content_width(max(360, min(760, self.get_width() - 48)))
+        dlg.set_content_height(max(360, min(720, self.get_height() - 48)))
+
+        def switch(group, title, attr, subtitle=""):
+            row = Adw.SwitchRow(title=title, subtitle=subtitle, active=getattr(s, attr))
+            row.connect("notify::active", lambda r, _p: (setattr(s, attr, r.get_active()),
+                                                         s.save(), refresh_example()))
+            group.add(row)
+            return row
+
+        # ============================== Output page
+        page = Adw.PreferencesPage(name="output", title="Output", icon_name="folder-symbolic")
         dlg.add(page)
 
-        g = Adw.PreferencesGroup(title="Output")
+        g = Adw.PreferencesGroup(title="Music Folder",
+                                 description="Where finished rips are saved")
         page.add(g)
-        folder = Adw.ActionRow(title="Music Folder", subtitle=s.library_dir)
-        pick = Gtk.Button(icon_name="folder-open-symbolic", valign=Gtk.Align.CENTER)
-        pick.add_css_class("flat")
+        folder = Adw.ActionRow(title=s.library_dir)
+        folder.add_prefix(Gtk.Image(icon_name="folder-symbolic"))
+        pick = Gtk.Button(label="Change…", valign=Gtk.Align.CENTER)
         folder.add_suffix(pick)
         folder.set_activatable_widget(pick)
 
@@ -909,18 +936,30 @@ class MainWindow(Adw.ApplicationWindow):
                 except GLib.Error:
                     return
                 s.library_dir = f.get_path()
-                folder.set_subtitle(s.library_dir)
+                folder.set_title(s.library_dir)
                 s.save()
-                self.update_summary()
-            fd.select_folder(dlg.get_root() if dlg.get_root() else self, None, done)
+                refresh_example()
+            fd.select_folder(self, None, done)
         pick.connect("clicked", choose)
         g.add(folder)
 
+        g = Adw.PreferencesGroup(
+            title="File Naming",
+            description="Template fields: {albumartist} {album} {year} {genre} {disc} {track} "
+                        "{title} {artist}. Use / to make folders. On multi-disc sets "
+                        "{track} becomes “2-05”.")
+        page.add(g)
         names = [n for n, _ in PATH_PRESETS] + ["Custom"]
-        combo = Adw.ComboRow(title="File Naming", model=Gtk.StringList.new(names))
+        combo = Adw.ComboRow(title="Pattern", model=Gtk.StringList.new(names))
         tmpl = Adw.EntryRow(title="Template", text=s.path_template)
         idx = next((i for i, (_, t) in enumerate(PATH_PRESETS) if t == s.path_template), len(PATH_PRESETS))
         combo.set_selected(idx)
+        example = Adw.ActionRow(title="Example", subtitle_selectable=True)
+        example.add_css_class("property")
+
+        def refresh_example():
+            example.set_subtitle(self._example_path())
+            self.update_summary()
 
         def on_combo(*_):
             i = combo.get_selected()
@@ -934,25 +973,17 @@ class MainWindow(Adw.ApplicationWindow):
             if combo.get_selected() != i:
                 combo.set_selected(i)
             s.save()
-            self.update_summary()
+            refresh_example()
         tmpl.connect("changed", on_tmpl)
         g.add(combo)
         g.add(tmpl)
-        hint = Gtk.Label(label="Fields: {albumartist} {album} {year} {genre} {disc} {track} "
-                               "{title} {artist}. Use / for folders. On multi-disc sets "
-                               "{track} becomes “2-05”.",
-                         wrap=True, xalign=0, opacity=0.6, margin_top=6)
-        hint.add_css_class("caption")
-        g.add(hint)
-
-        def switch(group, title, attr, subtitle=""):
-            row = Adw.SwitchRow(title=title, subtitle=subtitle, active=getattr(s, attr))
-            row.connect("notify::active", lambda r, _p: (setattr(s, attr, r.get_active()),
-                                                         s.save(), self.update_summary()))
-            group.add(row)
-
+        g.add(example)
         switch(g, "Windows-safe file names", "windows_safe",
                "Avoid characters like : ? * that USB drives and phones reject")
+
+        # ============================== Format page
+        page = Adw.PreferencesPage(name="format", title="Format", icon_name="audio-x-generic-symbolic")
+        dlg.add(page)
 
         g = Adw.PreferencesGroup(title="Format")
         page.add(g)
@@ -978,10 +1009,11 @@ class MainWindow(Adw.ApplicationWindow):
                 q_row.set_selected([q.id for q in f.qualities].index(cur.id))
             updating[0] = False
             lvl.set_visible(f.id == "flac")
-            fmt_row.set_subtitle("" if f.id == "flac" else
-                                 "Ripped to FLAC first, then converted with ffmpeg")
+            g.set_description("Lossless: an exact copy of the CD" if f.lossless else
+                              "Lossy: smaller files. The CD is ripped to FLAC first, "
+                              "then converted with ffmpeg.")
             self.check_tools()
-            self.update_summary()
+            refresh_example()
 
         def on_format(*_):
             s.output_format = fmt_ids[fmt_row.get_selected()]
@@ -1001,27 +1033,41 @@ class MainWindow(Adw.ApplicationWindow):
         g.add(fmt_row)
         g.add(q_row)
         g.add(lvl)
-        refresh_format_rows()
-        switch(g, "Verify rip", "verify", "Decode each FLAC while encoding to check it")
-        switch(g, "ReplayGain", "replaygain", "Add track and album loudness tags")
+
+        g2 = Adw.PreferencesGroup(title="Encoding")
+        page.add(g2)
+        switch(g2, "Verify rip", "verify", "Decode each FLAC while encoding to check it")
+        switch(g2, "ReplayGain", "replaygain", "Add track and album loudness tags")
         procs = Adw.SpinRow.new_with_range(1, 32, 1)
         procs.set_title("Parallel Encoders")
+        procs.set_subtitle("How many tracks to encode at once")
         procs.set_value(s.max_procs)
         procs.connect("notify::value", lambda r, _p: (setattr(s, "max_procs", int(r.get_value())), s.save()))
-        g.add(procs)
+        g2.add(procs)
+        refresh_format_rows()
 
-        g = Adw.PreferencesGroup(title="Cover Art")
-        page.add(g)
-        switch(g, "Embed cover in files", "embed_cover")
-        switch(g, "Save cover image in album folder", "save_cover_file")
+        # ============================== Disc page
+        page = Adw.PreferencesPage(name="disc", title="Disc", icon_name="media-optical-symbolic")
+        dlg.add(page)
 
         g = Adw.PreferencesGroup(title="Drive")
         page.add(g)
         dev = Adw.EntryRow(title="CD Device", text=s.device)
         dev.connect("changed", lambda r: (setattr(s, "device", r.get_text().strip()), s.save()))
         g.add(dev)
-        switch(g, "Look up discs on MusicBrainz", "auto_lookup")
+        switch(g, "Look up discs on MusicBrainz", "auto_lookup",
+               "Fill in album and track details automatically")
         switch(g, "Eject when reading finishes", "eject")
+
+        g = Adw.PreferencesGroup(title="Cover Art")
+        page.add(g)
+        switch(g, "Embed cover in files", "embed_cover", "Shows in music players and on phones")
+        switch(g, "Save cover image in album folder", "save_cover_file",
+               "Writes cover.jpg next to the tracks")
+
+        # reopen on the page used last time
+        dlg.set_visible_page_name(getattr(self, "_prefs_page", "output"))
+        dlg.connect("closed", lambda d: setattr(self, "_prefs_page", d.get_visible_page_name()))
         dlg.present(self)
 
 
