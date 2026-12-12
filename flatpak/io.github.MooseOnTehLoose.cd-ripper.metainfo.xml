@@ -45,11 +45,11 @@
   <screenshots>
     <screenshot type="default">
       <caption>Check and edit album and track details before ripping</caption>
-      <image>https://raw.githubusercontent.com/MooseOnTehLoose/cd-ripper/v1.2/screenshots/main.png</image>
+      <image>https://raw.githubusercontent.com/MooseOnTehLoose/cd-ripper/v1.3/screenshots/main.png</image>
     </screenshot>
     <screenshot>
-      <caption>Choose the format and quality, music folder and file naming</caption>
-      <image>https://raw.githubusercontent.com/MooseOnTehLoose/cd-ripper/v1.2/screenshots/preferences.png</image>
+      <caption>Choose the format and quality in Preferences</caption>
+      <image>https://raw.githubusercontent.com/MooseOnTehLoose/cd-ripper/v1.3/screenshots/preferences.png</image>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1"/>
@@ -58,6 +58,17 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="1.3" date="2026-12-12">
+      <url type="details">https://github.com/MooseOnTehLoose/cd-ripper/releases/tag/v1.3</url>
+      <description>
+        <p>Easier to use Preferences.</p>
+        <ul>
+          <li>Settings are split into Output, Format and Disc tabs that fit without scrolling</li>
+          <li>The Preferences dialog sizes itself to the window and reopens on the last tab used</li>
+          <li>Live example of where your files will be saved</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.2" date="2026-12-12">
       <url type="details">https://github.com/MooseOnTehLoose/cd-ripper/releases/tag/v1.2</url>
       <description>
