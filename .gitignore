@@ -6,3 +6,4 @@ flatpak/repo/
 flatpak/.flatpak-builder/
 .flatpak-builder/
 *.flatpak
+flatpak/local.yml

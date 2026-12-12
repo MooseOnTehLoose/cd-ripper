@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.MooseOnTehLoose.cd-ripper</id>
+  <name>CD Ripper</name>
+  <summary>Rip audio CDs to FLAC with proper tags</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-2.0-or-later</project_license>
+  <developer id="io.github.mooseontehloose">
+    <name>MooseOnTehLoose</name>
+  </developer>
+  <description>
+    <p>
+      A graphical front-end for abcde. Insert a CD and CD Ripper looks it up on
+      MusicBrainz, lets you check and edit the album and track details, then rips
+      with cdparanoia and encodes to lossless FLAC.
+    </p>
+    <ul>
+      <li>Automatic disc detection and MusicBrainz lookup, with release picker and search</li>
+      <li>Tagging helpers: title case, split “Artist – Title”, paste a track list</li>
+      <li>Cover art from the Cover Art Archive, or drag in your own image</li>
+      <li>Full tags including album artist, disc numbers, ISRC and MusicBrainz IDs</li>
+      <li>ReplayGain and configurable file naming</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.MooseOnTehLoose.cd-ripper.desktop</launchable>
+  <url type="homepage">https://github.com/MooseOnTehLoose/cd-ripper</url>
+  <url type="bugtracker">https://github.com/MooseOnTehLoose/cd-ripper/issues</url>
+  <url type="vcs-browser">https://github.com/MooseOnTehLoose/cd-ripper</url>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+  </categories>
+  <keywords>
+    <keyword>CD</keyword>
+    <keyword>rip</keyword>
+    <keyword>FLAC</keyword>
+    <keyword>abcde</keyword>
+    <keyword>MusicBrainz</keyword>
+  </keywords>
+  <branding>
+    <color type="primary" scheme_preference="light">#f8c8c8</color>
+    <color type="primary" scheme_preference="dark">#7a1f26</color>
+  </branding>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Check and edit album and track details before ripping</caption>
+      <image>https://raw.githubusercontent.com/MooseOnTehLoose/cd-ripper/v1.1/screenshots/main.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Choose the music folder, file naming and FLAC options</caption>
+      <image>https://raw.githubusercontent.com/MooseOnTehLoose/cd-ripper/v1.1/screenshots/preferences.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <releases>
+    <release version="1.1" date="2026-12-12">
+      <url type="details">https://github.com/MooseOnTehLoose/cd-ripper/releases/tag/v1.1</url>
+      <description>
+        <p>Packaging updates for Flathub.</p>
+        <ul>
+          <li>New app ID: io.github.MooseOnTehLoose.cd-ripper</li>
+          <li>Uses the GNOME 51 runtime</li>
+          <li>Adds screenshots and branding to the app listing</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.0" date="2026-12-12">
+      <url type="details">https://github.com/MooseOnTehLoose/cd-ripper/releases/tag/v1.0</url>
+      <description>
+        <p>First release.</p>
+      </description>
+    </release>
+  </releases>
+</component>

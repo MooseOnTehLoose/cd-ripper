@@ -10,7 +10,7 @@ rm -rf "$APPDIR/abcde_gui"
 cp -r "$SRC/abcde_gui" "$APPDIR/"
 cp "$SRC/abcde-gui" "$APPDIR/abcde-gui"
 ln -sf "$APPDIR/abcde-gui" "$HOME/.local/bin/abcde-gui"
-sed "s|@EXEC@|$APPDIR/abcde-gui|" "$SRC/abcde-gui.desktop" > "$HOME/.local/share/applications/io.github.MooseOnTehLoose.CDRipper.desktop"
+sed "s|@EXEC@|$APPDIR/abcde-gui|" "$SRC/abcde-gui.desktop" > "$HOME/.local/share/applications/io.github.MooseOnTehLoose.cd-ripper.desktop"
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 echo "Installed. Launch 'CD Ripper' from your app grid, or run: abcde-gui"
 for t in abcde cdparanoia cd-discid flac metaflac; do

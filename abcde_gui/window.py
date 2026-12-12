@@ -987,7 +987,7 @@ class MainWindow(Adw.ApplicationWindow):
 
 class App(Adw.Application):
     def __init__(self):
-        super().__init__(application_id="io.github.MooseOnTehLoose.CDRipper",
+        super().__init__(application_id="io.github.MooseOnTehLoose.cd-ripper",
                          flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         self.win = None
 

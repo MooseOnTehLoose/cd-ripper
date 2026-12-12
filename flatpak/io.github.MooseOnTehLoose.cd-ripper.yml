@@ -1,8 +1,9 @@
 # Flatpak manifest for CD Ripper (a GUI for abcde).
-# Build & install:   ./flatpak/build.sh       (see README)
-app-id: io.github.MooseOnTehLoose.CDRipper
+# Builds the tagged release below. For a build of your working tree use
+# ./flatpak/build.sh, which swaps in the local folder as the source.
+id: io.github.MooseOnTehLoose.cd-ripper
 runtime: org.gnome.Platform
-runtime-version: '50'
+runtime-version: '51'
 sdk: org.gnome.Sdk
 command: abcde-gui
 
@@ -10,13 +11,13 @@ finish-args:
   - --share=ipc
   - --socket=wayland
   - --socket=fallback-x11
-  - --device=dri
-  # Raw access to the optical drive (/dev/sr*) for cdparanoia, cd-discid, eject.
-  # Flatpak has no narrower permission for CD drives.
+  # Raw access to the optical drive (/dev/sr*) for cdparanoia, cd-discid and
+  # eject. Flatpak has no narrower permission for CD drives. (Also covers dri.)
   - --device=all
-  # MusicBrainz + Cover Art Archive lookups
+  # Disc metadata from MusicBrainz and cover art from the Cover Art Archive
   - --share=network
-  # Default library location; other folders can be chosen via the file chooser portal
+  # Ripped files are written to the Music folder by default. Other folders
+  # are granted through the file chooser portal.
   - --filesystem=xdg-music
 
 cleanup:
@@ -83,17 +84,12 @@ modules:
       - install -Dm755 abcde-gui /app/share/abcde-gui/abcde-gui
       - ln -s ../share/abcde-gui/abcde-gui /app/bin/abcde-gui
       - python3 -m compileall -q /app/share/abcde-gui
-      - sed -e 's|@EXEC@|abcde-gui|' -e 's|^Icon=.*|Icon=io.github.MooseOnTehLoose.CDRipper|'
-        abcde-gui.desktop > io.github.MooseOnTehLoose.CDRipper.desktop
-      - install -Dm644 io.github.MooseOnTehLoose.CDRipper.desktop -t /app/share/applications
-      - install -Dm644 flatpak/io.github.MooseOnTehLoose.CDRipper.svg -t /app/share/icons/hicolor/scalable/apps
-      - install -Dm644 flatpak/io.github.MooseOnTehLoose.CDRipper.metainfo.xml -t /app/share/metainfo
+      - sed -e 's|@EXEC@|abcde-gui|' -e 's|^Icon=.*|Icon=io.github.MooseOnTehLoose.cd-ripper|'
+        abcde-gui.desktop > io.github.MooseOnTehLoose.cd-ripper.desktop
+      - install -Dm644 io.github.MooseOnTehLoose.cd-ripper.desktop -t /app/share/applications
+      - install -Dm644 flatpak/io.github.MooseOnTehLoose.cd-ripper.svg -t /app/share/icons/hicolor/scalable/apps
+      - install -Dm644 flatpak/io.github.MooseOnTehLoose.cd-ripper.metainfo.xml -t /app/share/metainfo
     sources:
-      - type: dir
-        path: ..
-        skip:
-          - flatpak/.flatpak-builder
-          - .flatpak-builder
-          - cd-ripper.flatpak
-          - flatpak/build-dir
-          - flatpak/repo
+      - type: git
+        url: https://github.com/MooseOnTehLoose/cd-ripper.git
+        tag: v1.1

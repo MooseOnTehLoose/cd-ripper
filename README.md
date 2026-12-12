@@ -1,5 +1,7 @@
 # CD Ripper: a GUI for abcde
 
+![CD Ripper](screenshots/main.png)
+
 A GTK4/libadwaita front-end for [abcde](https://abcde.einval.com/) that rips
 audio CDs to FLAC without touching the command line, and makes tagging easy.
 
@@ -48,22 +50,22 @@ Settings: `~/.config/abcde-gui/settings.json`.
 ## Flatpak
 
 Everything abcde needs (abcde, cdparanoia, cd-discid, libdiscid) is bundled. flac
-comes from the GNOME runtime, so nothing has to be installed on the host.
+comes from the GNOME 51 runtime, so nothing has to be installed on the host.
 
     # one-time: build tools (per-user, no sudo)
-    flatpak install --user flathub org.gnome.Sdk//50 org.gnome.Platform//50 org.flatpak.Builder
+    flatpak install --user flathub org.gnome.Sdk//51 org.gnome.Platform//51 org.flatpak.Builder
 
     ./flatpak/build.sh           # build and install for this user
     ./flatpak/build.sh bundle    # also write cd-ripper.flatpak, a single file
                                  # you can copy to another machine and install with
                                  # flatpak install --user cd-ripper.flatpak
 
-    flatpak run io.github.MooseOnTehLoose.CDRipper
+    flatpak run io.github.MooseOnTehLoose.cd-ripper
 
 Sandbox notes:
 * Permissions: CD drive (`--device=all`; Flatpak has no narrower CD permission),
   network (MusicBrainz), and `~/Music`. To save elsewhere, pick the folder in
   Preferences; the file-chooser portal grants access.
-* Settings and work files live in `~/.var/app/io.github.MooseOnTehLoose.CDRipper/`.
+* Settings and work files live in `~/.var/app/io.github.MooseOnTehLoose.cd-ripper/`.
 * Your host `~/.abcde.conf` is not visible inside the sandbox; the app's
   Preferences cover the options it uses.
