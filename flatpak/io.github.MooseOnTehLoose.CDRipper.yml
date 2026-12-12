@@ -1,0 +1,99 @@
+# Flatpak manifest for CD Ripper (a GUI for abcde).
+# Build & install:   ./flatpak/build.sh       (see README)
+app-id: io.github.MooseOnTehLoose.CDRipper
+runtime: org.gnome.Platform
+runtime-version: '50'
+sdk: org.gnome.Sdk
+command: abcde-gui
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Raw access to the optical drive (/dev/sr*) for cdparanoia, cd-discid, eject.
+  # Flatpak has no narrower permission for CD drives.
+  - --device=all
+  # MusicBrainz + Cover Art Archive lookups
+  - --share=network
+  # Default library location; other folders can be chosen via the file chooser portal
+  - --filesystem=xdg-music
+
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /lib/cmake
+  - /share/man
+  - /share/doc
+  - '*.a'
+  - '*.la'
+
+modules:
+  # The runtime already provides flac, metaflac, bash and coreutils.
+
+  - name: libdiscid
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+    sources:
+      - type: archive
+        url: https://data.musicbrainz.org/pub/musicbrainz/libdiscid/libdiscid-0.7.0.tar.gz
+        sha256: c230ed462c5ed7d7403ceb6984c57c8d05de42386d796bcd893636c0b0ba222f
+
+  - name: cdparanoia
+    buildsystem: simple
+    build-options:
+      # 2008-era C; keep modern GCC from rejecting it
+      cflags: -std=gnu17 -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion
+    build-commands:
+      - cp /usr/share/automake-*/config.guess configure.guess
+      - cp /usr/share/automake-*/config.sub configure.sub
+      - ./configure --prefix=/app
+      - make -j1 all slib
+      - make -j1 install
+    sources:
+      - type: archive
+        url: https://downloads.xiph.org/releases/cdparanoia/cdparanoia-III-10.2.src.tgz
+        sha256: 005db45ef4ee017f5c32ec124f913a0546e77014266c6a1c50df902a55fe64df
+
+  - name: cd-discid
+    buildsystem: simple
+    build-commands:
+      - make
+      - install -Dm755 cd-discid /app/bin/cd-discid
+    sources:
+      - type: archive
+        url: https://deb.debian.org/debian/pool/main/c/cd-discid/cd-discid_1.4.orig.tar.gz
+        sha256: ffd68cd406309e764be6af4d5cbcc309e132c13f3597c6a4570a1f218edd2c63
+
+  - name: abcde
+    buildsystem: simple
+    build-commands:
+      - make install prefix=/app sysconfdir=/app/etc
+    sources:
+      - type: archive
+        url: https://abcde.einval.com/download/abcde-2.9.3.tar.gz
+        sha256: 046cd0bba78dd4bbdcbcf82fe625865c60df35a005482de13a6699c5a3b83124
+
+  - name: cd-ripper
+    buildsystem: simple
+    build-commands:
+      - install -d /app/share/abcde-gui
+      - cp -r abcde_gui /app/share/abcde-gui/
+      - install -Dm755 abcde-gui /app/share/abcde-gui/abcde-gui
+      - ln -s ../share/abcde-gui/abcde-gui /app/bin/abcde-gui
+      - python3 -m compileall -q /app/share/abcde-gui
+      - sed -e 's|@EXEC@|abcde-gui|' -e 's|^Icon=.*|Icon=io.github.MooseOnTehLoose.CDRipper|'
+        abcde-gui.desktop > io.github.MooseOnTehLoose.CDRipper.desktop
+      - install -Dm644 io.github.MooseOnTehLoose.CDRipper.desktop -t /app/share/applications
+      - install -Dm644 flatpak/io.github.MooseOnTehLoose.CDRipper.svg -t /app/share/icons/hicolor/scalable/apps
+      - install -Dm644 flatpak/io.github.MooseOnTehLoose.CDRipper.metainfo.xml -t /app/share/metainfo
+    sources:
+      - type: dir
+        path: ..
+        skip:
+          - flatpak/.flatpak-builder
+          - .flatpak-builder
+          - cd-ripper.flatpak
+          - flatpak/build-dir
+          - flatpak/repo

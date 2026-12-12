@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.MooseOnTehLoose.CDRipper</id>
+  <name>CD Ripper</name>
+  <summary>Rip audio CDs to FLAC with proper tags</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-2.0-or-later</project_license>
+  <developer id="io.github.MooseOnTehLoose">
+    <name>MooseOnTehLoose</name>
+  </developer>
+  <description>
+    <p>
+      A graphical front-end for abcde. Insert a CD and CD Ripper looks it up on
+      MusicBrainz, lets you check and edit the album and track details, then rips
+      with cdparanoia and encodes to lossless FLAC.
+    </p>
+    <ul>
+      <li>Automatic disc detection and MusicBrainz lookup, with release picker and search</li>
+      <li>Tagging helpers: title case, split “Artist – Title”, paste a track list</li>
+      <li>Cover art from the Cover Art Archive, or drag in your own image</li>
+      <li>Full tags including album artist, disc numbers, ISRC and MusicBrainz IDs</li>
+      <li>ReplayGain and configurable file naming</li>
+    </ul>
+  </description>
+  <url type="homepage">https://github.com/MooseOnTehLoose/cd-ripper</url>
+  <url type="bugtracker">https://github.com/MooseOnTehLoose/cd-ripper/issues</url>
+  <launchable type="desktop-id">io.github.MooseOnTehLoose.CDRipper.desktop</launchable>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <releases>
+    <release version="1.0" date="2026-12-12"/>
+  </releases>
+</component>

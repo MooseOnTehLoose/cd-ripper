@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=CD Ripper
+GenericName=Audio CD Ripper
+Comment=Rip audio CDs to FLAC with abcde, with MusicBrainz tagging and cover art
+Exec=@EXEC@
+Icon=media-optical-cd-audio
+Terminal=false
+Categories=AudioVideo;Audio;GTK;GNOME;
+Keywords=cd;rip;flac;abcde;music;musicbrainz;
+MimeType=x-content/audio-cdda;
+StartupNotify=true
