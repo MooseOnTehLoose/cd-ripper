@@ -61,11 +61,3 @@ comes from the GNOME 51 runtime, so nothing has to be installed on the host.
                                  # flatpak install --user cd-ripper.flatpak
 
     flatpak run io.github.MooseOnTehLoose.cd-ripper
-
-Sandbox notes:
-* Permissions: CD drive (`--device=all`; Flatpak has no narrower CD permission),
-  network (MusicBrainz), and `~/Music`. To save elsewhere, pick the folder in
-  Preferences; the file-chooser portal grants access.
-* Settings and work files live in `~/.var/app/io.github.MooseOnTehLoose.cd-ripper/`.
-* Your host `~/.abcde.conf` is not visible inside the sandbox; the app's
-  Preferences cover the options it uses.
