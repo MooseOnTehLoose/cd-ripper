@@ -30,7 +30,7 @@ cleanup:
   - '*.la'
 
 modules:
-  # The runtime already provides flac, metaflac, bash and coreutils.
+  # The runtime already provides flac, metaflac, ffmpeg, bash and coreutils.
 
   - name: libdiscid
     buildsystem: cmake-ninja
@@ -75,6 +75,17 @@ modules:
       - type: archive
         url: https://abcde.einval.com/download/abcde-2.9.3.tar.gz
         sha256: 046cd0bba78dd4bbdcbcf82fe625865c60df35a005482de13a6699c5a3b83124
+
+  # Tag writing for MP3, AAC/ALAC, Ogg Vorbis, Opus and WAV
+  - name: python3-mutagen
+    buildsystem: simple
+    build-commands:
+      - pip3 install --verbose --prefix=/app --no-deps --no-index
+        --find-links=file://${PWD} --no-build-isolation mutagen
+    sources:
+      - type: file
+        url: https://files.pythonhosted.org/packages/47/d8/a29e4e3991765e7ce4ed1f7e4074fe1ba9da03e0048639734de60f9cadb9/mutagen-1.48.1-py3-none-any.whl
+        sha256: 4f077fe87d3fc7fba259aa63d8c026b18382ca6a42ef37c61e16f1b1b5b82fe7
 
   - name: cd-ripper
     buildsystem: simple

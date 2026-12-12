@@ -12,13 +12,14 @@
     <p>
       A graphical front-end for abcde. Insert a CD and CD Ripper looks it up on
       MusicBrainz, lets you check and edit the album and track details, then rips
-      with cdparanoia and encodes to lossless FLAC.
+      with cdparanoia and saves to FLAC, ALAC, MP3, AAC, Ogg Vorbis, Opus or WAV.
     </p>
     <ul>
       <li>Automatic disc detection and MusicBrainz lookup, with release picker and search</li>
       <li>Tagging helpers: title case, split “Artist – Title”, paste a track list</li>
       <li>Cover art from the Cover Art Archive, or drag in your own image</li>
       <li>Full tags including album artist, disc numbers, ISRC and MusicBrainz IDs</li>
+      <li>Lossless rips are verified; other formats are converted from the FLAC rip</li>
       <li>ReplayGain and configurable file naming</li>
     </ul>
   </description>

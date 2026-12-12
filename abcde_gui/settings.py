@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "abcde-gui"
@@ -35,6 +35,8 @@ class Settings:
     library_dir: str = ""
     path_template: str = PATH_PRESETS[0][1]
     windows_safe: bool = True
+    output_format: str = "flac"            # see formats.FORMATS
+    format_quality: dict = field(default_factory=dict)   # format id -> quality id
     flac_level: int = 8
     verify: bool = True
     eject: bool = True

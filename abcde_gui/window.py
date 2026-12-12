@@ -13,6 +13,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
+from . import formats  # noqa: E402
 from . import musicbrainz as mb  # noqa: E402
 from .disc import DiscError, read_disc  # noqa: E402
 from .model import VARIOUS, Album, blank_album  # noqa: E402
@@ -194,7 +195,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     # ------------------------------------------------------------ setup helpers
     def check_tools(self):
-        miss = missing_tools()
+        miss = missing_tools(self.settings.output_format)
         if miss:
             pkgs = " ".join(sorted(set(miss.values())))
             self._install_cmd = f"sudo apt install {pkgs}"
@@ -683,6 +684,7 @@ class MainWindow(Adw.ApplicationWindow):
             self.dest_label.set_text("Saves as " + ("~" + s[len(home):] if s.startswith(home) else s))
         else:
             self.dest_label.set_text("No tracks selected")
+        self.rip_btn.set_label(f"Rip to {formats.get(self.settings.output_format).short}")
         self.rip_btn.set_sensitive(bool(sel) and self.job is None)
 
     # ------------------------------------------------------------ tag tools
@@ -952,15 +954,55 @@ class MainWindow(Adw.ApplicationWindow):
         switch(g, "Windows-safe file names", "windows_safe",
                "Avoid characters like : ? * that USB drives and phones reject")
 
-        g = Adw.PreferencesGroup(title="FLAC")
+        g = Adw.PreferencesGroup(title="Format")
         page.add(g)
+        fmt_ids = list(formats.FORMATS)
+        fmt_row = Adw.ComboRow(title="Format", model=Gtk.StringList.new(
+            [formats.FORMATS[i].label for i in fmt_ids]))
+        fmt_row.set_selected(fmt_ids.index(s.output_format) if s.output_format in fmt_ids else 0)
+        q_row = Adw.ComboRow(title="Quality")
         lvl = Adw.SpinRow.new_with_range(0, 8, 1)
         lvl.set_title("Compression Level")
         lvl.set_subtitle("Higher makes smaller files but encodes slower. Quality is identical.")
         lvl.set_value(s.flac_level)
         lvl.connect("notify::value", lambda r, _p: (setattr(s, "flac_level", int(r.get_value())), s.save()))
+        updating = [False]
+
+        def refresh_format_rows():
+            f = formats.get(s.output_format)
+            updating[0] = True
+            q_row.set_visible(bool(f.qualities))
+            if f.qualities:
+                q_row.set_model(Gtk.StringList.new([q.label for q in f.qualities]))
+                cur = f.quality(s.format_quality.get(f.id))
+                q_row.set_selected([q.id for q in f.qualities].index(cur.id))
+            updating[0] = False
+            lvl.set_visible(f.id == "flac")
+            fmt_row.set_subtitle("" if f.id == "flac" else
+                                 "Ripped to FLAC first, then converted with ffmpeg")
+            self.check_tools()
+            self.update_summary()
+
+        def on_format(*_):
+            s.output_format = fmt_ids[fmt_row.get_selected()]
+            s.save()
+            refresh_format_rows()
+
+        def on_quality(*_):
+            if updating[0]:
+                return
+            f = formats.get(s.output_format)
+            i = q_row.get_selected()
+            if f.qualities and 0 <= i < len(f.qualities):
+                s.format_quality[f.id] = f.qualities[i].id
+                s.save()
+        fmt_row.connect("notify::selected", on_format)
+        q_row.connect("notify::selected", on_quality)
+        g.add(fmt_row)
+        g.add(q_row)
         g.add(lvl)
-        switch(g, "Verify encoding", "verify", "Decode each file while encoding to check it")
+        refresh_format_rows()
+        switch(g, "Verify rip", "verify", "Decode each FLAC while encoding to check it")
         switch(g, "ReplayGain", "replaygain", "Add track and album loudness tags")
         procs = Adw.SpinRow.new_with_range(1, 32, 1)
         procs.set_title("Parallel Encoders")
@@ -1012,8 +1054,9 @@ class App(Adw.Application):
         from . import __version__
         Adw.AboutDialog(application_name="CD Ripper", version=__version__,
                         application_icon="media-optical-cd-audio",
-                        comments="A graphical front-end for abcde: rip CDs to FLAC with "
-                                 "MusicBrainz metadata and cover art.",
+                        comments="A graphical front-end for abcde: rip CDs to FLAC, MP3, AAC, "
+                                 "Ogg Vorbis, Opus and more, with MusicBrainz metadata "
+                                 "and cover art.",
                         license_type=Gtk.License.GPL_2_0).present(self.win)
 
 

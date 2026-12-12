@@ -7,8 +7,10 @@ Pipeline:
   2. Run `abcde -N -c job.conf <tracks>`; abcde rips with cdparanoia, encodes
      with flac and moves the results to a staging folder as NN.flac.
   3. Rewrite the Vorbis comments with metaflac (album artist, disc number,
-     MusicBrainz ids, ...), embed cover art, apply ReplayGain, and move each
-     file to its final name in the music library.
+     MusicBrainz ids, ...), embed cover art and apply ReplayGain.
+  4. For other output formats, convert each FLAC with ffmpeg and write the
+     same tags (plus ReplayGain and cover) with mutagen.
+  5. Move each file to its final name in the music library.
 """
 
 from __future__ import annotations
@@ -21,10 +23,12 @@ import signal
 import subprocess
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Callable
 
-from .model import Album, VARIOUS
+from . import formats, tagging
+from .model import Album
 from .settings import CACHE_DIR, Settings
 
 REQUIRED = {
@@ -36,9 +40,15 @@ REQUIRED = {
 }
 
 
-def missing_tools() -> dict[str, str]:
-    """Missing executables -> Debian/Ubuntu package providing them."""
-    return {t: p for t, p in REQUIRED.items() if shutil.which(t) is None}
+def missing_tools(fmt: str = "flac") -> dict[str, str]:
+    """Missing programs for this output format -> Debian/Ubuntu package providing them."""
+    miss = {t: p for t, p in REQUIRED.items() if shutil.which(t) is None}
+    if fmt != "flac":
+        if shutil.which("ffmpeg") is None:
+            miss["ffmpeg"] = "ffmpeg"
+        if not tagging.available():
+            miss["mutagen (Python)"] = "python3-mutagen"
+    return miss
 
 
 # ---------------------------------------------------------------- naming
@@ -81,7 +91,8 @@ def track_path(album: Album, track, settings: Settings) -> Path:
         except (KeyError, IndexError, ValueError):
             text = comp
         parts.append(clean_component(text, settings.windows_safe, is_file=i == len(comps) - 1))
-    return Path(settings.library_dir).expanduser().joinpath(*parts[:-1], parts[-1] + ".flac")
+    ext = formats.get(settings.output_format).ext
+    return Path(settings.library_dir).expanduser().joinpath(*parts[:-1], f"{parts[-1]}.{ext}")
 
 
 # ---------------------------------------------------------------- abcde inputs
@@ -112,7 +123,9 @@ def _cddb_text(album: Album, info, all_tracks: int) -> str:
 
 def _conf_text(job: Path, settings: Settings) -> str:
     q = shlex.quote
-    flacopts = f"-{int(settings.flac_level)} --silent" + (" --verify" if settings.verify else "")
+    # for other formats the FLAC is only an intermediate: use a fast level
+    level = int(settings.flac_level) if settings.output_format == "flac" else 1
+    flacopts = f"-{level} --silent" + (" --verify" if settings.verify else "")
     v = {
         "CDROM": settings.device,
         "OUTPUTTYPE": "flac",
@@ -205,7 +218,9 @@ class RipJob:
         self.on_progress = on_progress
         self.on_done = on_done
         self.proc: subprocess.Popen | None = None
+        self.children: list[subprocess.Popen] = []
         self.cancelled = False
+        self.fmt = formats.get(settings.output_format)
         self.tracks = [t for t in self.album.tracks if t.rip]
         self.job = CACHE_DIR / f"rip-{info.cddb_id}-{int(time.time())}"
         self._done = {"read": set(), "encode": set(), "tag": set()}
@@ -215,11 +230,12 @@ class RipJob:
 
     def cancel(self):
         self.cancelled = True
-        if self.proc and self.proc.poll() is None:
-            try:
-                os.killpg(self.proc.pid, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
+        for p in [self.proc, *self.children]:
+            if p and p.poll() is None:
+                try:
+                    os.killpg(p.pid, signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
 
     # -- helpers
     def _progress(self, stage_text: str):
@@ -320,7 +336,7 @@ class RipJob:
             f = str(staged[t.number])
             args = [f"--remove-tag={k}" for k in sorted(known)]
             args += [f"--set-tag={k}={v}" for k, v in vorbis_tags(self.album, t)]
-            if cover_file and self.settings.embed_cover:
+            if cover_file and self.settings.embed_cover and self.fmt.id == "flac":
                 self._metaflac("--remove", "--block-type=PICTURE", f)
                 args += [f"--import-picture-from=3|{mime}|||{cover_file}"]
             self._metaflac(*args, f)
@@ -331,6 +347,10 @@ class RipJob:
             self.on_log("Applying ReplayGain (track + album)")
             self._metaflac("--add-replay-gain", *[str(staged[t.number]) for t in self.tracks])
 
+        # --- convert to another format
+        if self.fmt.id != "flac":
+            staged = self._convert(staged, cover_file if self.settings.embed_cover else None, mime)
+
         # --- move into the library
         self.on_progress(0.97, "Moving files into your library…")
         dest_dirs = set()
@@ -340,7 +360,7 @@ class RipJob:
             if dest.exists():
                 stem, k = dest.stem, 2
                 while dest.exists():
-                    dest = dest.with_name(f"{stem} ({k}).flac")
+                    dest = dest.with_name(f"{stem} ({k}){dest.suffix}")
                     k += 1
                 self.on_log(f"Warning: file already existed, saved as {dest.name}")
             shutil.move(str(staged[t.number]), dest)
@@ -354,3 +374,59 @@ class RipJob:
         self.on_progress(1.0, "Done")
         common = Path(os.path.commonpath([str(d) for d in dest_dirs]))
         return common
+
+    def _read_replaygain(self, flac: Path) -> dict[str, str]:
+        r = subprocess.run(["metaflac", "--no-utf8-convert", "--export-tags-to=-", str(flac)],
+                           capture_output=True, text=True)
+        rg = {}
+        for line in r.stdout.splitlines():
+            k, _, v = line.partition("=")
+            if k.upper().startswith("REPLAYGAIN_"):
+                rg[k.upper()] = v
+        return rg
+
+    def _convert(self, staged: dict[int, Path], cover_file: Path | None, mime: str) -> dict[int, Path]:
+        fmt = self.fmt
+        out_dir = self.job / "converted"
+        out_dir.mkdir(exist_ok=True)
+        cover = cover_file.read_bytes() if cover_file else None
+        qid = self.settings.format_quality.get(fmt.id)
+        q = fmt.quality(qid)
+        self.on_log(f"Converting to {fmt.label}" + (f", {q.label}" if q else ""))
+        args = fmt.ffmpeg_args(qid)
+        done: list[int] = []
+        lock = threading.Lock()
+
+        def one(t) -> tuple[int, Path]:
+            if self.cancelled:
+                raise RuntimeError("Cancelled")
+            src = staged[t.number]
+            dst = out_dir / f"{t.number:02d}.{fmt.ext}"
+            cmd = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+                   "-i", str(src), "-map", "0:a", "-map_metadata", "-1", *args, str(dst)]
+            p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                 stdin=subprocess.DEVNULL, start_new_session=True)
+            with lock:
+                self.children.append(p)
+            _, err = p.communicate()
+            if self.cancelled:
+                raise RuntimeError("Cancelled")
+            if p.returncode != 0:
+                raise RuntimeError(f"ffmpeg failed on track {t.number}: "
+                                   f"{err.decode(errors='replace').strip()[-400:]}")
+            tagging.write(str(dst), fmt.id, vorbis_tags(self.album, t),
+                          self._read_replaygain(src) if self.settings.replaygain else {},
+                          cover, mime)
+            with lock:
+                done.append(t.number)
+                n = len(done)
+            self.on_log(f"Converted {dst.name}: {t.title}")
+            self.on_progress(0.93 + 0.04 * n / len(self.tracks),
+                             f"Converting to {fmt.short} ({n} of {len(self.tracks)})")
+            return t.number, dst
+
+        self.on_progress(0.93, f"Converting to {fmt.short}…")
+        workers = max(1, min(int(self.settings.max_procs), len(self.tracks)))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            results = dict(pool.map(one, self.tracks))
+        return results

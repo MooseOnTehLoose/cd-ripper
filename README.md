@@ -3,7 +3,8 @@
 ![CD Ripper](screenshots/main.png)
 
 A GTK4/libadwaita front-end for [abcde](https://abcde.einval.com/) that rips
-audio CDs to FLAC without touching the command line, and makes tagging easy.
+audio CDs without touching the command line, and makes tagging easy. Rip to
+FLAC, ALAC, MP3, AAC, Ogg Vorbis, Opus or WAV.
 
 ## What it does
 
@@ -20,11 +21,31 @@ audio CDs to FLAC without touching the command line, and makes tagging easy.
    * Changing the album artist updates tracks that matched it.
    * Press Enter in a title to jump to the next track.
    * Drag an image onto the cover, or use *Choose Image…*.
-4. **Rip to FLAC.** abcde rips (cdparanoia) and encodes (flac). Then every file gets
-   full Vorbis comments (album artist, disc n/N, label, catalog number, ISRC,
-   MusicBrainz IDs, compilation flag), embedded cover art, ReplayGain, and a
-   `cover.jpg`. Files are named from your template, e.g.
-   `~/Music/Artist/Album/01 - Title.flac` (`1-01 - …` on multi-disc sets).
+4. **Rip.** abcde rips (cdparanoia) and encodes to FLAC, which is converted if
+   you chose another format (see *Formats*). Then every file gets full tags
+   (album artist, disc n/N, label, catalog number, ISRC, MusicBrainz IDs,
+   compilation flag), embedded cover art, ReplayGain, and a `cover.jpg`. Files
+   are named from your template, e.g. `~/Music/Artist/Album/01 - Title.flac`
+   (`1-01 - …` on multi-disc sets).
+
+## Formats
+
+Pick the format and quality in Preferences:
+
+| Format | Quality options |
+|---|---|
+| FLAC (default) | lossless, compression level 0–8 |
+| ALAC / Apple Lossless (.m4a) | lossless |
+| MP3 | VBR V0 (default), VBR V2, CBR 320 kbps |
+| AAC (.m4a) | 192, 256 (default), 320 kbps |
+| Ogg Vorbis | quality 5, 6 (default), 8 |
+| Opus | 128, 160 (default), 192 kbps |
+| WAV | uncompressed |
+
+abcde always makes a verified FLAC rip first. For other formats that FLAC is
+converted with ffmpeg, then tagged with mutagen: ID3v2.3 for MP3/WAV, MP4 atoms
+for AAC/ALAC, Vorbis comments for Ogg/Opus. Tags use MusicBrainz Picard's names.
+ReplayGain is measured on the FLAC and copied across (Opus gets `R128_*` gains).
 
 ## How it uses abcde
 
@@ -38,6 +59,9 @@ successful rip. If a rip fails they are kept for inspection.
 
     sudo apt install abcde cdparanoia cd-discid flac python3-gi gir1.2-adw-1
 
+    # only needed for formats other than FLAC
+    sudo apt install ffmpeg python3-mutagen
+
 (`libdiscid0` is used if present, for exact MusicBrainz IDs on enhanced CDs.)
 
 ## Run / install
@@ -49,8 +73,9 @@ Settings: `~/.config/abcde-gui/settings.json`.
 
 ## Flatpak
 
-Everything abcde needs (abcde, cdparanoia, cd-discid, libdiscid) is bundled. flac
-comes from the GNOME 51 runtime, so nothing has to be installed on the host.
+Everything abcde needs (abcde, cdparanoia, cd-discid, libdiscid, mutagen) is
+bundled. flac and ffmpeg come from the GNOME 51 runtime, so nothing has to be
+installed on the host.
 
     # one-time: build tools (per-user, no sudo)
     flatpak install --user flathub org.gnome.Sdk//51 org.gnome.Platform//51 org.flatpak.Builder
